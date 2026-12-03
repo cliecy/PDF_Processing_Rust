@@ -39,6 +39,8 @@ nix run .      # 启动 PDF Toolkit
 nix build .    # 构建到 ./result，可执行文件为 ./result/bin/pdf-toolkit
 ```
 
+要将命令加入当前用户的 PATH，并在应用菜单中搜索 **PDF Toolkit**，运行 `nix profile add .#pdf-toolkit`。如果通过 NixOS 配置安装，将 `inputs.pdf-toolkit.packages.${pkgs.stdenv.hostPlatform.system}.default` 加入 `environment.systemPackages` 后重建系统（假设该 flake 输入名为 `pdf-toolkit`）。
+
 要开发桌面应用，可使用 flake 提供的 Rust、Node.js 和 WebKitGTK 环境：
 
 ```bash
