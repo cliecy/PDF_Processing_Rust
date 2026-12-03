@@ -30,6 +30,23 @@
 - Node.js >= 18
 - Rust >= 1.70
 
+## NixOS
+
+启用 Nix 的 `nix-command` 和 `flakes` 后，可在本项目目录中运行以下命令。Flake 支持 x86_64 和 aarch64 Linux，运行环境已包含 PDF 转图片所需的 Poppler。
+
+```bash
+nix run .      # 启动 PDF Toolkit
+nix build .    # 构建到 ./result，可执行文件为 ./result/bin/pdf-toolkit
+```
+
+要开发桌面应用，可使用 flake 提供的 Rust、Node.js 和 WebKitGTK 环境：
+
+```bash
+nix develop
+npm ci
+npm run tauri dev
+```
+
 ## 安装依赖
 
 ```bash
