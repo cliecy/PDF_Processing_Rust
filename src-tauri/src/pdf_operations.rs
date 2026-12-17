@@ -281,14 +281,14 @@ fn build_document_from_parts(
     let mut pages_object: Option<(ObjectId, Object)> = None;
 
     for (object_id, object) in documents_objects {
-        match object.type_name().unwrap_or("") {
-            "Catalog" => {
+        match object.type_name().unwrap_or(b"") {
+            b"Catalog" => {
                 catalog_object = Some((
                     catalog_object.map(|(id, _)| id).unwrap_or(object_id),
                     object,
                 ));
             }
-            "Pages" => {
+            b"Pages" => {
                 if let Ok(dictionary) = object.as_dict() {
                     let mut dictionary = dictionary.clone();
 
@@ -304,7 +304,7 @@ fn build_document_from_parts(
                     ));
                 }
             }
-            "Page" | "Outlines" | "Outline" => {}
+            b"Page" | b"Outlines" | b"Outline" => {}
             _ => {
                 document.objects.insert(object_id, object);
             }
@@ -1621,18 +1621,14 @@ mod tests {
             let Object::Stream(stream) = object else {
                 continue;
             };
-            if stream
-                .dict
-                .get(b"Subtype")
-                .and_then(Object::as_name_str)
-                .ok()
-                != Some("Image")
+            if stream.dict.get(b"Subtype").and_then(Object::as_name).ok()
+                != Some(b"Image".as_slice())
             {
                 continue;
             }
 
-            match stream.dict.get(b"Filter").and_then(Object::as_name_str) {
-                Ok("DCTDecode") => {
+            match stream.dict.get(b"Filter").and_then(Object::as_name) {
+                Ok(b"DCTDecode") => {
                     assert_eq!(
                         stream.content,
                         fs::read(&jpeg_path)?,
@@ -1640,7 +1636,7 @@ mod tests {
                     );
                     found_jpeg = true;
                 }
-                Ok("FlateDecode") => {
+                Ok(b"FlateDecode") => {
                     // lopdf refuses decompressed_content() on Subtype /Image
                     // streams, so strip the key on a clone before inflating
                     let mut stream = stream.clone();
@@ -1715,7 +1711,7 @@ mod tests {
 
         let source = path.to_string_lossy().into_owned();
 
-        let merge_error = merge_pdf_documents(&[source.clone()])
+        let merge_error = merge_pdf_documents(std::slice::from_ref(&source))
             .expect_err("merging an encrypted PDF must fail");
         assert!(
             merge_error.to_string().contains("encrypted"),
