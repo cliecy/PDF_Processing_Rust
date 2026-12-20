@@ -16,8 +16,13 @@ jobs:
         include:
           - platform: 'macos-latest' # for Arm based macs (M1 and above).
             args: '--target aarch64-apple-darwin'
+            # Builds through a wrapper that fails the job if the .app or the .app
+            # inside the .dmg doesn't pass `codesign --verify --deep --strict`.
+            # tauri-action only uploads after the build command succeeds.
+            tauriScript: 'bash scripts/tauri-build-checked.sh'
           - platform: 'macos-latest' # for Intel based macs.
             args: '--target x86_64-apple-darwin'
+            tauriScript: 'bash scripts/tauri-build-checked.sh'
           - platform: 'ubuntu-22.04'
             args: ''
           - platform: 'ubuntu-22.04-arm' # Only available in public repos.
@@ -72,3 +77,4 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+          tauriScript: ${{ matrix.tauriScript }}
