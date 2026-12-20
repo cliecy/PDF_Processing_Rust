@@ -13,7 +13,8 @@
 # 版本号必须是新的：如果对应 tag（app-vX.Y.Z）已存在于远程，脚本会拒绝执行，
 # 避免覆盖已发布 release 的产物。
 #
-# 前提：改动已经提交到 main（或当前分支干净）；已安装并登录 gh CLI。
+# 前提：改动已经提交到 main（或当前分支干净）；main 上已有 release-notes/<新版本>.md；
+#       已安装并登录 gh CLI。
 
 set -euo pipefail
 
@@ -68,6 +69,14 @@ version_taken() {
 }
 if version_taken "$version"; then
     echo "错误：app-v$version 的 tag 或 release 已存在于远程，继续会覆盖该版本的 release 产物。" >&2
+    exit 1
+fi
+
+# 发版说明：publish workflow 用 release-notes/<version>.md 作为 release 正文，
+# 文件不存在或为空时 workflow 会失败，这里提前拒绝。
+notes_file="release-notes/$version.md"
+if [[ ! -f "$notes_file" ]] || ! grep -q '[^[:space:]]' "$notes_file"; then
+    echo "错误：$notes_file 不存在或为空。请先在 main 上提交这个版本的发版说明（见 AGENTS.md）。" >&2
     exit 1
 fi
 
