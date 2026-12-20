@@ -8,7 +8,7 @@ Entries for 1.2.1 and earlier were reconstructed from the commit history, becaus
 
 ## Unreleased
 
-- macOS: the app is now fully ad-hoc signed. After downloading, macOS no longer reports it as "damaged"; the first launch may still need **System Settings → Privacy & Security → Open Anyway**. (#PR)
+- macOS: the app is now fully ad-hoc signed. After downloading, macOS no longer reports it as "damaged"; the first launch may still need **System Settings → Privacy & Security → Open Anyway**. (#6)
 
 ## 1.2.2 - 2026-12-20
 
@@ -51,7 +51,7 @@ PDF Toolkit 面向用户的主要改动。版本号遵循[语义化版本](https
 
 ## 未发布
 
-- macOS：应用现在有完整的 ad-hoc 签名。下载后 macOS 不会再提示「已损坏，无法打开」；首次打开可能仍需要在 **系统设置 → 隐私与安全性 → 仍要打开** 中放行。(#PR)
+- macOS：应用现在有完整的 ad-hoc 签名。下载后 macOS 不会再提示「已损坏，无法打开」；首次打开可能仍需要在 **系统设置 → 隐私与安全性 → 仍要打开** 中放行。(#6)
 
 ## 1.2.2 - 2026-12-20
 
