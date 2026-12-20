@@ -8,8 +8,11 @@ Entries for 1.2.1 and earlier were reconstructed from the commit history, becaus
 
 ## Unreleased
 
+## 1.2.2 - 2026-12-20
+
 - Updated frontend and Rust dependencies to fix security advisories, including Vite 6 and lopdf 0.42. (#3)
 - Linux: added a Nix flake. `nix run .` starts the app, `nix build .` builds it with Poppler included, and `nix profile add .#pdf-toolkit` installs it with a PDF Toolkit desktop launcher.
+- Development: every pull request is now checked automatically (format, lint, tests, frontend build), the release script refuses to overwrite an existing release, and the outdated `build.sh` was removed; use `npm run tauri build`. (#5)
 
 ## 1.2.1 - 2026-09-29
 
@@ -46,8 +49,11 @@ PDF Toolkit 面向用户的主要改动。版本号遵循[语义化版本](https
 
 ## 未发布
 
+## 1.2.2 - 2026-12-20
+
 - 升级前端和 Rust 依赖以修复安全公告，包括 Vite 6 和 lopdf 0.42。(#3)
 - Linux：新增 Nix flake。`nix run .` 启动应用，`nix build .` 构建（已包含 Poppler），`nix profile add .#pdf-toolkit` 安装并添加 PDF Toolkit 桌面启动项。
+- 开发：每个 PR 都会自动检查（格式、lint、测试、前端构建）；发版脚本会拒绝覆盖已有的 release；删除了过时的 `build.sh`，请改用 `npm run tauri build`。(#5)
 
 ## 1.2.1 - 2026-09-29
 

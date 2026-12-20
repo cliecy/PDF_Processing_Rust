@@ -1689,7 +1689,9 @@ mod tests {
         assert!(ensure_not_encrypted(&plain).is_ok());
 
         let mut encrypted = Document::with_version("1.5");
-        encrypted.trailer.set("Encrypt", Object::Dictionary(dictionary! {}));
+        encrypted
+            .trailer
+            .set("Encrypt", Object::Dictionary(dictionary! {}));
         assert!(ensure_not_encrypted(&encrypted).is_err());
         Ok(())
     }
@@ -1702,10 +1704,8 @@ mod tests {
 
         let mut doc = load_pdf_document(&path)?;
         let encrypt_id = doc.new_object_id();
-        doc.objects.insert(
-            encrypt_id,
-            dictionary! { "Filter" => "Standard" }.into(),
-        );
+        doc.objects
+            .insert(encrypt_id, dictionary! { "Filter" => "Standard" }.into());
         doc.trailer.set("Encrypt", encrypt_id);
         save_pdf_document(&mut doc, &path)?;
 

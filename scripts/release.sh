@@ -61,9 +61,13 @@ if [[ $version == "$current_version" ]]; then
     exit 1
 fi
 
-# 防覆盖保险：目标 tag 已存在于远程则中止
-if [[ -n "$(git_remote ls-remote "refs/tags/app-v$version")" ]]; then
-    echo "错误：tag app-v$version 已存在于远程，继续会覆盖该版本的 release 产物。" >&2
+# 防覆盖保险：该版本的 tag 或 GitHub release（含 draft）已存在则中止
+version_taken() {
+    [[ -n "$(git_remote ls-remote "refs/tags/app-v$1")" ]] ||
+        { command -v gh >/dev/null && gh release view "app-v$1" >/dev/null 2>&1; }
+}
+if version_taken "$version"; then
+    echo "错误：app-v$version 的 tag 或 release 已存在于远程，继续会覆盖该版本的 release 产物。" >&2
     exit 1
 fi
 
@@ -107,6 +111,13 @@ fi
 if ! git merge main -m "merge: main into release for build trigger"; then
     git merge --abort
     echo "错误：main 合并进 release 有冲突，请手动解决后自行推送 release。" >&2
+    exit 1
+fi
+
+# 推送前再查一次合并后 release 上的版本：没改版本号就拒绝推送，免得覆盖已发布的 release
+release_version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+if version_taken "$release_version"; then
+    echo "错误：app-v$release_version 的 tag 或 release 已存在，推送 release 会覆盖它的产物。已中止，未推送 release。" >&2
     exit 1
 fi
 
