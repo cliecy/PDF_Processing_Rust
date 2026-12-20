@@ -1,15 +1,85 @@
 name: 'publish'
 
+# Release pipeline: create (or reuse) one draft release -> build every platform
+# and upload into that draft -> check all assets and the macOS signatures ->
+# publish. If any step fails, the draft stays a draft and nothing is published.
+
 on:
   workflow_dispatch:
   push:
     branches:
       - release
 
+# Every job asks for the permissions it needs; nothing is granted by default.
+permissions: {}
+
+# Never run two publishes at once; they would race on the same draft.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
-  publish-tauri:
+  create-release:
+    runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # create the draft release
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: read version
+        id: version
+        run: |
+          version="$(jq -r .version src-tauri/tauri.conf.json)"
+          if [[ -z "$version" || "$version" == "null" ]]; then
+            echo "::error::no version in src-tauri/tauri.conf.json"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: find or create the draft release
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="app-v$VERSION"
+          # All releases (drafts included) that use this tag.
+          releases="$(gh api --paginate "repos/$REPO/releases" \
+            --jq ".[] | select(.tag_name == \"$tag\") | {id, draft}" | jq -s .)"
+          published="$(jq '[.[] | select(.draft | not)] | length' <<<"$releases")"
+          drafts="$(jq '[.[] | select(.draft)] | length' <<<"$releases")"
+          if [[ "$published" -gt 0 ]]; then
+            echo "::error::$tag is already published; bump the version instead of re-uploading"
+            exit 1
+          fi
+          if [[ "$drafts" -gt 1 ]]; then
+            echo "::error::found $drafts drafts for $tag; delete the extra ones first"
+            exit 1
+          fi
+          if [[ "$drafts" -eq 1 ]]; then
+            id="$(jq -r '.[] | select(.draft) | .id' <<<"$releases")"
+            echo "Reusing draft release $id for $tag"
+          else
+            id="$(gh api --method POST "repos/$REPO/releases" \
+              -f tag_name="$tag" \
+              -f target_commitish="$GITHUB_SHA" \
+              -f name="App v$VERSION" \
+              -f body='See the assets to download this version and install.' \
+              -F draft=true \
+              -F prerelease=false \
+              --jq .id)"
+            echo "Created draft release $id for $tag"
+          fi
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
+  publish-tauri:
+    needs: create-release
+    permissions:
+      contents: write # upload assets to the draft release
     strategy:
       fail-fast: false
       matrix:
@@ -67,14 +137,86 @@ jobs:
         working-directory: src-tauri
         run: cargo test --locked
 
+      # Uploads only into the draft created above; it never creates a release itself.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: app-v__VERSION__ # the action automatically replaces \_\_VERSION\_\_ with the app version.
-          releaseName: 'App v__VERSION__'
-          releaseBody: 'See the assets to download this version and install.'
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
           tauriScript: ${{ matrix.tauriScript }}
+
+  publish-release:
+    needs: [create-release, publish-tauri]
+    # macOS, because the signature check needs codesign and hdiutil.
+    runs-on: macos-latest
+    permissions:
+      contents: write # read the draft and publish it
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: check that all 12 assets are on the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: |
+          v="$VERSION"
+          expected="$(printf '%s\n' \
+            "PDF.Toolkit_${v}_aarch64.dmg" \
+            "PDF.Toolkit_${v}_x64.dmg" \
+            "PDF.Toolkit_aarch64.app.tar.gz" \
+            "PDF.Toolkit_x64.app.tar.gz" \
+            "PDF.Toolkit_${v}_x64-setup.exe" \
+            "PDF.Toolkit_${v}_x64_en-US.msi" \
+            "PDF.Toolkit_${v}_amd64.AppImage" \
+            "PDF.Toolkit_${v}_aarch64.AppImage" \
+            "PDF.Toolkit_${v}_amd64.deb" \
+            "PDF.Toolkit_${v}_arm64.deb" \
+            "PDF.Toolkit-${v}-1.x86_64.rpm" \
+            "PDF.Toolkit-${v}-1.aarch64.rpm" | sort)"
+          release="$(gh api "repos/$REPO/releases/$RELEASE_ID")"
+          if [[ "$(jq -r .draft <<<"$release")" != "true" ]]; then
+            echo "::error::release $RELEASE_ID is no longer a draft"
+            exit 1
+          fi
+          actual="$(jq -r '.assets[].name' <<<"$release" | sort)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::the draft's assets don't match the expected 12"
+            diff <(echo "$expected") <(echo "$actual") || true
+            exit 1
+          fi
+          echo "All 12 assets present:"
+          echo "$actual"
+
+      - name: check the macOS signatures in the uploaded dmgs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        run: |
+          dir="$(mktemp -d)"
+          gh api "repos/$REPO/releases/$RELEASE_ID" \
+            --jq '.assets[] | select(.name | endswith(".dmg")) | "\(.id) \(.name)"' |
+            while read -r id name; do
+              gh api -H 'Accept: application/octet-stream' \
+                "repos/$REPO/releases/assets/$id" > "$dir/$name"
+            done
+          dmgs=("$dir"/*.dmg)
+          if [[ ${#dmgs[@]} -ne 2 || ! -e "${dmgs[0]}" ]]; then
+            echo "::error::expected 2 dmgs, found ${#dmgs[@]}"
+            exit 1
+          fi
+          scripts/check-macos-signature.sh "${dmgs[@]}"
+
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        run: |
+          gh api --method PATCH "repos/$REPO/releases/$RELEASE_ID" \
+            -F draft=false \
+            -f make_latest=true \
+            --jq '"Published \(.tag_name) (\(.html_url))"'

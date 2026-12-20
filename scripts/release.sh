@@ -131,4 +131,4 @@ if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
     echo "跟踪进度：gh run watch \$(gh run list --limit 1 --json databaseId -q '.[0].databaseId')"
 fi
 
-echo "完成。构建产物会以 draft release 形式出现在 GitHub Releases，需手动 publish。"
+echo "完成。publish workflow 会先建 draft release，各平台上传并通过检查后自动发布；请在 draft 建好后写上发布说明（见 AGENTS.md）。"

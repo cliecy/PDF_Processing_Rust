@@ -17,7 +17,7 @@ The owner's standing instructions are:
 - Never change [LICENSE](LICENSE).
 - Never delete, rename, transfer or archive the repository, and never change whether it is public or private.
 - Don't install the app into `/Applications`, replace an installed copy, or quit a copy the owner is running. Build into `src-tauri/target/` only.
-- Don't change `.github/workflows/main.yml` or `scripts/release.sh` without asking the owner first. Don't weaken `.github/workflows/ci.yml` (remove checks or triggers) without asking either.
+- Changes to `.github/workflows/` and `scripts/release.sh` go through a PR. Before merging one, read exactly what it runs and which permissions it grants (`permissions:`, secrets, triggers such as `pull_request_target`). Don't weaken `.github/workflows/ci.yml` (remove checks or triggers) without asking the owner.
 
 ## Project layout
 
@@ -34,7 +34,7 @@ A Tauri v2 desktop app. The frontend is React + TypeScript + Tailwind built with
 | `scripts/release.sh` | The release script. |
 | `scripts/check-macos-signature.sh` | Checks that `.app` bundles, and the `.app` inside `.dmg` files, pass `codesign --verify --deep --strict`. |
 | `scripts/tauri-build-checked.sh` | Tauri CLI wrapper the `publish` workflow uses on macOS: builds, then runs the signature check before tauri-action uploads anything. |
-| `.github/workflows/main.yml` | The `publish` workflow: builds and uploads the release when `release` is pushed. |
+| `.github/workflows/main.yml` | The `publish` workflow: when `release` is pushed, creates one draft release, builds and uploads every platform into it, checks the assets and macOS signatures, then publishes it. |
 | `.github/workflows/ci.yml` | The `ci` workflow: checks every pull request and every push to `main`. |
 | `flake.nix`, `flake.lock` | Nix package, app and dev shell for x86_64/aarch64 Linux. The version is read from `package.json`. |
 
@@ -99,7 +99,13 @@ Release a small version as soon as `main` has something worth shipping: a user-v
 
 ### How releases work
 
-Pushing to the `release` branch runs the `publish` workflow ([.github/workflows/main.yml](.github/workflows/main.yml)). `workflow_dispatch` also runs it. For each of macOS arm64, macOS x64, Linux x64, Linux arm64 and Windows x64 it runs `npm ci`, `npm run build` and `cargo test --locked`, then `tauri-apps/tauri-action` builds the bundles and uploads them to a **draft** GitHub release named `App v<version>` with tag `app-v<version>`. The version comes from `tauri.conf.json`. A full run takes about 13 minutes.
+Pushing to the `release` branch runs the `publish` workflow ([.github/workflows/main.yml](.github/workflows/main.yml)). `workflow_dispatch` also runs it. The version comes from `tauri.conf.json`. A full run takes about 15 minutes. It has three stages, and only one publish runs at a time:
+
+1. **`create-release`** creates the **draft** GitHub release `App v<version>` with tag `app-v<version>`, or reuses the draft if one already exists for that tag (so re-running a failed job doesn't create a second draft). It fails if `app-v<version>` is already published or has more than one draft. It passes the release id to the next stages.
+2. **`publish-tauri`** (matrix: macOS arm64, macOS x64, Linux x64, Linux arm64, Windows x64) runs `npm ci`, `npm run build` and `cargo test --locked`, then `tauri-apps/tauri-action` builds the bundles and uploads them into that draft by `releaseId`. It never creates a release itself. On macOS the build goes through `scripts/tauri-build-checked.sh`, which fails the job before upload if a signature check fails.
+3. **`publish-release`** runs only after all five matrix jobs succeed. It checks that the draft has exactly the 12 assets below, downloads both dmgs and runs `scripts/check-macos-signature.sh` on them, and only then publishes the release (`draft=false`, Latest). The release body it publishes is whatever the draft has at that moment.
+
+If anything fails, the release stays a draft and nothing is published. Only these three jobs have `contents: write`; the workflow grants no other permissions.
 
 A complete release has these 12 assets:
 
@@ -112,7 +118,7 @@ PDF.Toolkit_<v>_amd64.deb          PDF.Toolkit_<v>_arm64.deb
 PDF.Toolkit-<v>-1.x86_64.rpm       PDF.Toolkit-<v>-1.aarch64.rpm
 ```
 
-The tag `app-v<version>` only exists once the draft is published. The app has no auto-updater and no Developer ID / Authenticode signature on any platform. On macOS it is **ad-hoc signed** (`bundle.macOS.signingIdentity` is `"-"` in `tauri.conf.json`), so the whole bundle carries a complete signature. Without that, a downloaded (quarantined) app is reported as "damaged" instead of "from an unidentified developer", and users cannot open it through Open Anyway. Don't set `signingIdentity` back to `null`. The macOS publish jobs fail before uploading if the signature check fails.
+The tag `app-v<version>` only exists once the release is published. The app has no auto-updater and no Developer ID / Authenticode signature on any platform. On macOS it is **ad-hoc signed** (`bundle.macOS.signingIdentity` is `"-"` in `tauri.conf.json`), so the whole bundle carries a complete signature. Without that, a downloaded (quarantined) app is reported as "damaged" instead of "from an unidentified developer", and users cannot open it through Open Anyway. Don't set `signingIdentity` back to `null`. The macOS build jobs fail before uploading, and `publish-release` refuses to publish, if a signature check fails.
 
 ### Release procedure
 
@@ -132,26 +138,29 @@ The tag `app-v<version>` only exists once the draft is published. The app has no
    - `main` must be green in CI before you run it.
    - It pushes the bump commit straight to `main`; this is intended (neither branch is protected).
    - Don't use `SKIP_CHECKS=1`.
-3. **Watch the workflow**: `gh run watch $(gh run list --workflow publish --limit 1 --json databaseId -q '.[0].databaseId')`. All 5 matrix jobs must succeed. If one fails, don't push `release` again with the same version: fix the problem on `main` through a PR and release the next patch version.
-4. **Check the draft**: `gh release view app-v<version> --json isDraft,assets --jq '.isDraft, (.assets | length), .assets[].name'`. Expect `true`, 12, and the names above with the new version.
-   Then check the macOS signatures in the uploaded dmgs (on a Mac, in an empty temp dir):
+3. **Write the notes onto the draft while the workflow runs.** As soon as the `create-release` job has finished (about a minute after the push), the draft exists. Write the notes (see [Release notes](#release-notes)) and put them on it: `gh release edit app-v<version> --notes-file <notes.md>`. Don't change `--draft` or `--latest`; the workflow publishes. `publish-release` keeps the draft's body, so notes written before it runs go out with the release. If the release was published before you got to it, run the same command right away to replace the boilerplate body ("See the assets to download this version and install.").
+4. **Watch the workflow**: `gh run watch $(gh run list --workflow publish --limit 1 --json databaseId -q '.[0].databaseId')`. All jobs must succeed: `create-release`, the 5 `publish-tauri` jobs and `publish-release`.
+   - If a job failed for an infrastructure reason (runner, network, a GitHub outage), re-run the failed jobs from the run page or with `gh run rerun <run-id> --failed`. The draft is reused and re-uploaded assets replace the old ones.
+   - If it failed because of the code, a check, or a signature problem, don't push `release` again with the same version: fix the problem on `main` through a PR and release the next patch version. Tell the owner about the leftover `app-v<version>` draft; don't delete it yourself.
+5. **Verify after publishing**:
+   - `gh release view app-v<version> --json isDraft,assets --jq '.isDraft, (.assets | length), .assets[].name'` gives `false`, 12, and the names above with the new version.
+   - Only one release uses the tag: `gh api --paginate repos/{owner}/{repo}/releases --jq '.[] | select(.tag_name == "app-v<version>") | .id'` prints a single id.
+   - On a Mac, check the published dmgs yourself as well, in an empty temp dir:
 
-   ```sh
-   d=$(mktemp -d) && gh release download app-v<version> -D "$d" -p '*.dmg'
-   scripts/check-macos-signature.sh "$d"/*.dmg   # must end with "macOS signature check passed"
-   ```
+     ```sh
+     d=$(mktemp -d) && gh release download app-v<version> -D "$d" -p '*.dmg'
+     scripts/check-macos-signature.sh "$d"/*.dmg   # must end with "macOS signature check passed"
+     ```
 
-   Both dmgs must pass. If one fails, don't publish: tell the owner.
-5. **Write the notes and publish**: `gh release edit app-v<version> --notes-file <notes.md> --draft=false --latest`. The workflow always fills the body with "See the assets to download this version and install." Replace it every time.
-6. **Verify after publishing**:
+   - The release body is your notes, not the boilerplate.
    - `gh release list --limit 3` shows the new release as `Latest`.
    - `git fetch --tags && git rev-list -n1 app-v<version>` equals `git rev-parse origin/release`, which contains the bump commit.
    - `git log origin/main..origin/release` is empty (`release` only ever contains `main`).
-7. If you cannot finish step 5 (for example a job failed), tell the owner. Don't leave a half-uploaded draft without saying so.
+6. If the workflow did not publish (a job failed and you can't re-run it successfully), tell the owner. Don't leave a half-uploaded draft without saying so, and don't publish a draft by hand unless the owner asks.
 
 ### Release notes
 
-The GitHub releases so far have only had the boilerplate body, so there is no older format to follow. Write every release's notes in **both Chinese and English**, Chinese first (the UI and README are Chinese). Build them from the `Unreleased` entries you moved in step 1:
+Releases up to 1.2.2 only have the boilerplate body; 1.2.3 is the first with proper notes and is a good example. Write every release's notes in **both Chinese and English**, Chinese first (the UI and README are Chinese). Build them from the `Unreleased` entries you moved in step 1:
 
 ```markdown
 ## 更新内容
