@@ -1,0 +1,75 @@
+# Changelog
+
+All notable user-facing changes to PDF Toolkit. Versions follow [Semantic Versioning](https://semver.org/); release tags are `app-v<version>`. The Chinese part follows the English one.
+
+Entries for 1.2.1 and earlier were reconstructed from the commit history, because the GitHub releases for those versions only contain download assets.
+
+[中文](#更新日志)
+
+## Unreleased
+
+- Updated frontend and Rust dependencies to fix security advisories, including Vite 6 and lopdf 0.42. (#3)
+- Linux: added a Nix flake. `nix run .` starts the app, `nix build .` builds it with Poppler included, and `nix profile add .#pdf-toolkit` installs it with a PDF Toolkit desktop launcher.
+
+## 1.2.1 - 2026-09-29
+
+- Encrypted PDFs are now rejected with an error by merge, split, delete, extract, compress, rotate and reorder, instead of producing a broken file.
+- Images to PDF reports an error when no image is selected.
+- PDF to images checks the DPI (9–2400) and the output format (PNG or JPG) before converting.
+- Clicking an action button twice quickly no longer starts the operation twice.
+- Split: overlapping page ranges are now flagged on screen and the split button is disabled.
+- Merge and Images to PDF: adding a file that is already in the list no longer adds it twice.
+- Compress: removed the misleading percentage next to the optimization level.
+
+## 1.2.0 - 2026-07-20
+
+First published release. It includes all changes since the first builds, including the unpublished 1.0.1.
+
+- New tool: **Reorder pages**, to change the order of the pages in a PDF.
+- Linux builds (AppImage, deb, rpm for x64 and arm64) alongside macOS (Apple Silicon and Intel) and Windows.
+- Merge keeps each source document's page size and works more reliably; tool pages keep their state when you switch between them.
+- Delete pages refuses to delete every page, and extract pages refuses an empty selection, instead of writing an empty PDF.
+- Files that cannot be read (encrypted or corrupt) now show an error in the result card.
+- Images to PDF embeds JPEGs without re-encoding (smaller output, no quality loss) and keeps transparent images correct by placing them on white.
+- Split, delete and extract no longer keep the removed pages' data in the output file, so outputs are smaller.
+- Invalid or duplicate page numbers are rejected with a clear error.
+- PDF to images works more reliably: it finds Poppler installed with Scoop or Chocolatey on Windows, and runs Poppler correctly from the Linux AppImage.
+- Removed the unused Settings button from the sidebar.
+
+---
+
+# 更新日志
+
+PDF Toolkit 面向用户的主要改动。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)，release tag 格式为 `app-v<版本号>`。
+
+1.2.1 及更早版本的条目根据提交历史整理，因为这些版本的 GitHub release 只有下载文件，没有说明。
+
+## 未发布
+
+- 升级前端和 Rust 依赖以修复安全公告，包括 Vite 6 和 lopdf 0.42。(#3)
+- Linux：新增 Nix flake。`nix run .` 启动应用，`nix build .` 构建（已包含 Poppler），`nix profile add .#pdf-toolkit` 安装并添加 PDF Toolkit 桌面启动项。
+
+## 1.2.1 - 2026-09-29
+
+- 合并、分割、删除、提取、压缩、旋转、重排遇到加密 PDF 时会报错，不再输出损坏的文件。
+- 图片转 PDF 在没有选择图片时会报错。
+- PDF 转图片会先检查 DPI（9–2400）和输出格式（PNG 或 JPG）。
+- 快速连点操作按钮不会再重复执行。
+- 分割：页面范围重叠时会在界面上提示，并禁用分割按钮。
+- 合并和图片转 PDF：重复添加列表中已有的文件不会再出现两次。
+- 压缩：去掉了优化等级旁容易误解的百分比。
+
+## 1.2.0 - 2026-07-20
+
+第一个正式发布的版本，包含从最初构建以来的全部改动（包括未发布的 1.0.1）。
+
+- 新工具：**页面重排**，调整 PDF 页面的先后顺序。
+- 新增 Linux 安装包（x64 和 arm64 的 AppImage、deb、rpm），同时提供 macOS（Apple Silicon 和 Intel）和 Windows 版本。
+- 合并保留每个源文件的页面尺寸，流程更可靠；在工具之间切换时会保留各页面的状态。
+- 删除页面不允许删除全部页面，提取页面不允许空选择，不再写出空 PDF。
+- 无法读取的文件（加密或损坏）会在结果卡片中显示错误。
+- 图片转 PDF 直接嵌入 JPEG，不再重新编码（文件更小、无画质损失），透明图片会正确地叠加在白色背景上。
+- 分割、删除、提取的输出文件不再残留被删除页面的数据，文件更小。
+- 无效或重复的页码会给出明确的错误提示。
+- PDF 转图片更可靠：能找到 Windows 上用 Scoop 或 Chocolatey 安装的 Poppler，Linux AppImage 中也能正确调用 Poppler。
+- 移除了侧边栏中没有功能的「设置」按钮。

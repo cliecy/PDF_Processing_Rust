@@ -99,6 +99,10 @@ npm run tauri build
 - **后端**: Rust + Tauri v2
 - **PDF 处理**: lopdf（纯 Rust）、Poppler（PDF 转图片）
 
+## 维护
+
+维护流程（构建、测试、发版、处理 issue 和 PR）见 [AGENTS.md](AGENTS.md)，版本改动记录见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 许可证
 
 [MIT License](LICENSE)
