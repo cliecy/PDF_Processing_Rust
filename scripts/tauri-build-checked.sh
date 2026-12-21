@@ -27,6 +27,10 @@ bundle_dir="src-tauri/target${target:+/$target}/release/bundle"
 # Drop bundles left over from a cached target dir so only fresh output is checked.
 rm -rf "$bundle_dir/macos" "$bundle_dir/dmg"
 
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then : "${MACOS_RELEASE_ID:?Missing release identity}"; fi
+if [[ -n ${MACOS_RELEASE_ID:-} ]]; then
+  set -- "$@" --config "{\"bundle\":{\"macOS\":{\"signingIdentity\":\"$MACOS_RELEASE_ID\"}}}"
+fi
 npx tauri "$@"
 
 shopt -s nullglob
