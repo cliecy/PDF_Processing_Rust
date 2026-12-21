@@ -163,6 +163,12 @@ jobs:
         run: cargo test --locked
 
       # Uploads only into the draft created above; it never creates a release itself.
+      - name: Import pinned macOS release identity
+        if: runner.os == 'macOS'
+        env:
+          MACOS_RELEASE_P12: ${{ secrets.MACOS_RELEASE_P12 }}
+          MACOS_RELEASE_PASSWORD: ${{ secrets.MACOS_RELEASE_PASSWORD }}
+        run: bash "$GITHUB_WORKSPACE/.github/import-macos-key.sh"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -170,6 +176,9 @@ jobs:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
           tauriScript: ${{ matrix.tauriScript }}
+      - name: Remove temporary signing keychain
+        if: always() && env.RELEASE_KEYCHAIN != ''
+        run: security delete-keychain "$RELEASE_KEYCHAIN"
 
   publish-release:
     needs: [create-release, publish-tauri]

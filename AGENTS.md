@@ -119,7 +119,7 @@ PDF.Toolkit_<v>_amd64.deb          PDF.Toolkit_<v>_arm64.deb
 PDF.Toolkit-<v>-1.x86_64.rpm       PDF.Toolkit-<v>-1.aarch64.rpm
 ```
 
-The tag `app-v<version>` only exists once the release is published. The app has no auto-updater and no Developer ID / Authenticode signature on any platform. On macOS it is **ad-hoc signed** (`bundle.macOS.signingIdentity` is `"-"` in `tauri.conf.json`), so the whole bundle carries a complete signature. Without that, a downloaded (quarantined) app is reported as "damaged" instead of "from an unidentified developer", and users cannot open it through Open Anyway. Don't set `signingIdentity` back to `null`. The macOS build jobs fail before uploading, and `publish-release` refuses to publish, if a signature check fails.
+The tag `app-v<version>` only exists once the release is published. The app has no auto-updater and no Developer ID / Authenticode signature on any platform. On macOS it is **self-signed** (release CI overrides the local ad-hoc setting with a pinned identity), so the whole bundle carries a complete signature. Without that, a downloaded (quarantined) app is reported as "damaged" instead of "from an unidentified developer", and users cannot open it through Open Anyway. Don't set `signingIdentity` back to `null`. The macOS build jobs fail before uploading, and `publish-release` refuses to publish, if a signature check fails.
 
 ### Release procedure
 
@@ -181,7 +181,7 @@ Every release's notes live in `release-notes/<version>.md`, committed in the rel
 ```
 
 - Write what changed for the user, not how the code changed. Security dependency upgrades get a single bullet ("Updated dependencies to fix security advisories").
-- Upgrade notes always include: download the asset for your platform from this release and install it over the old version; the app is not signed, so on macOS the first launch may need **System Settings → Privacy & Security → Open Anyway** and on Windows SmartScreen may need **More info → Run anyway**; PDF → image still needs Poppler (`brew install poppler`, `sudo apt install poppler-utils`, or Poppler for Windows on `PATH`). Add anything else that changed: new minimum OS versions, removed tools, changed behaviour.
+- Upgrade notes always include: download the asset for your platform from this release and install it over the old version; the Mac app is self-signed without Apple notarization, so on macOS the first launch may need **System Settings → Privacy & Security → Open Anyway** and on Windows SmartScreen may need **More info → Run anyway**; PDF → image still needs Poppler (`brew install poppler`, `sudo apt install poppler-utils`, or Poppler for Windows on `PATH`). Add anything else that changed: new minimum OS versions, removed tools, changed behaviour.
 - Also add a short line saying which checks the release goes through: local `cargo test`, the publish workflow's tests on every platform, and its macOS signature checks. The file is written before the workflow runs, so describe the checks rather than their results; a failed check means nothing is published.
 
 ## CHANGELOG

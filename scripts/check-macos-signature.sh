@@ -22,6 +22,9 @@ failed=0
 check_app() {
   local app="$1"
   echo "--- codesign --verify --deep --strict: $app"
+  if [[ -n ${MACOS_RELEASE_ID:-} ]]; then
+    codesign --verify -R="certificate leaf = H\"$MACOS_RELEASE_ID\"" "$app" || failed=1
+  fi
   if codesign --verify --deep --strict --verbose=2 "$app"; then
     codesign -dv "$app" 2>&1 | grep -E '^(Signature|Sealed Resources)' || true
   else
