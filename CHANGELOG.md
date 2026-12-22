@@ -8,7 +8,9 @@ Entries for 1.2.1 and earlier were reconstructed from the commit history, becaus
 
 ## Unreleased
 
-- macOS releases now use a consistent self-signed certificate across updates. Apple has not notarized the app. You may need to grant permissions again when upgrading from an earlier build.
+## 1.2.4 - 2026-12-22
+
+- macOS: every release is now signed with the same self-signed certificate, which helps macOS recognize an update as the same app. When you upgrade from 1.2.3 or earlier, macOS may ask again for permissions you already granted, such as access to your Documents or Downloads folder. (#9)
 
 ## 1.2.3 - 2026-12-20
 
@@ -55,7 +57,9 @@ PDF Toolkit 面向用户的主要改动。版本号遵循[语义化版本](https
 
 ## 未发布
 
-- macOS 发行版开始使用固定自签证书，后续更新沿用同一签名。应用未经 Apple 公证，从旧版升级时可能需要重新授权。
+## 1.2.4 - 2026-12-22
+
+- macOS：从这一版起，每个版本都用同一个自签证书签名，有助于 macOS 把更新识别为同一个应用。从 1.2.3 或更早版本升级时，macOS 可能会再次询问之前已授予的权限，例如访问「文稿」或「下载」文件夹。(#9)
 
 ## 1.2.3 - 2026-12-20
 
