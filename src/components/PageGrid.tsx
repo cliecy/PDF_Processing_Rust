@@ -53,6 +53,8 @@ export default function PageGrid({
   const [observer, setObserver] = useState<IntersectionObserver | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const [gap, setGap] = useState<number | null>(null);
+  // What the handlers work with: a quick drop comes before React has shown the last move.
+  const drag = useRef<{ page: number; gap: number | null } | null>(null);
   const refocus = useRef<number | null>(null);
 
   useEffect(() => {
@@ -81,8 +83,8 @@ export default function PageGrid({
   }, [pages]);
 
   // Stable handlers, so that a change only redraws the pages it affects.
-  const latest = useRef({ pages, onPageClick, onMove, dragged, gap });
-  latest.current = { pages, onPageClick, onMove, dragged, gap };
+  const latest = useRef({ pages, onPageClick, onMove });
+  latest.current = { pages, onPageClick, onMove };
 
   const handleClick = useCallback(
     (page: number, extend: boolean) => latest.current.onPageClick?.(page, extend),
@@ -104,20 +106,27 @@ export default function PageGrid({
   const handleDragStart = useCallback((event: DragEvent, page: number) => {
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', String(page));
+    drag.current = { page, gap: null };
     setDragged(page);
   }, []);
 
-  const handleDragOver = (event: DragEvent) => {
-    if (dragged === null) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-
+  /** Between two pages, the last position stays. */
+  const updateGap = (event: DragEvent) => {
+    if (!drag.current) return;
     const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-page]');
     if (cell) {
       const { left, width } = cell.getBoundingClientRect();
       const index = pages.indexOf(Number(cell.dataset.page));
-      setGap(event.clientX < left + width / 2 ? index : index + 1);
+      drag.current.gap = event.clientX < left + width / 2 ? index : index + 1;
+      setGap(drag.current.gap);
     }
+  };
+
+  const handleDragOver = (event: DragEvent) => {
+    if (!drag.current) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    updateGap(event);
 
     const scroller = grid.current?.closest('main');
     if (scroller) {
@@ -128,14 +137,17 @@ export default function PageGrid({
   };
 
   const endDrag = () => {
+    drag.current = null;
     setDragged(null);
     setGap(null);
   };
 
   const handleDrop = (event: DragEvent) => {
-    if (dragged === null) return;
+    if (!drag.current) return;
     event.preventDefault();
-    if (gap !== null) onMove?.(pages.indexOf(dragged), gap);
+    updateGap(event);
+    const { page, gap } = drag.current;
+    if (gap !== null) onMove?.(pages.indexOf(page), gap);
     endDrag();
   };
 

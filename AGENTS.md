@@ -29,6 +29,7 @@ A Tauri v2 desktop app. The frontend is React + TypeScript + Tailwind built with
 | `src-tauri/src/lib.rs` | Registers the Tauri commands and plugins. |
 | `src-tauri/src/pdf_operations.rs` | The PDF operations (merge, split, delete, extract, rotate, reorder, compress, protect, unlock, images → PDF, info) and their unit tests. |
 | `src-tauri/src/document.rs` | Opens PDFs (passwords, damaged files), numbers their pages, and builds new PDFs from a list of pages. Every tool goes through it, so that a page number means the same page everywhere. |
+| `src-tauri/src/marks.rs` | Page numbers and text watermarks, with a preview of the result. |
 | `src-tauri/src/render.rs`, `src-tauri/src/fonts.rs` | Page thumbnails and PDF → images, and the system fonts for CJK text that is not embedded. |
 | `src-tauri/tauri.conf.json` | App config: product name, **version**, bundle settings. |
 | `src-tauri/capabilities/` | Tauri permissions (core, dialog open/save). Widening them is a security change: ask the owner. |

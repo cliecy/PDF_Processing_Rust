@@ -181,7 +181,7 @@ fn ensure_output_is_not_an_input(
 }
 
 /// Write to a temporary file, check that every page is there, and only then put it in place.
-fn save_pdf_document(
+pub(crate) fn save_pdf_document(
     document: &mut Document,
     output_path: impl AsRef<Path>,
     expected_pages: usize,

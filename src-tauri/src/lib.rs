@@ -1,8 +1,10 @@
 mod document;
 mod fonts;
+mod marks;
 mod pdf_operations;
 mod render;
 
+use marks::{mark_pdf, preview_marks};
 use pdf_operations::*;
 use render::{page_thumbnail, pdf_to_images};
 
@@ -24,6 +26,8 @@ pub fn run() {
             reorder_pages,
             protect_pdf,
             unlock_pdf,
+            mark_pdf,
+            preview_marks,
             page_thumbnail,
             open_folder
         ])

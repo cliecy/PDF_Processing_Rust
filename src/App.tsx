@@ -10,6 +10,7 @@ import RotatePdf from './pages/RotatePdf';
 import ImagesToPdf from './pages/ImagesToPdf';
 import PdfToImages from './pages/PdfToImages';
 import ReorderPages from './pages/ReorderPages';
+import MarkPdf from './pages/MarkPdf';
 import ProtectPdf from './pages/ProtectPdf';
 import { PasswordProvider } from './components/PasswordPrompt';
 
@@ -22,6 +23,7 @@ export type PageType =
   | 'compress'
   | 'rotate'
   | 'reorder'
+  | 'mark'
   | 'protect'
   | 'images-to-pdf'
   | 'pdf-to-images';
@@ -38,6 +40,7 @@ function App() {
     compress: <CompressPdf />,
     rotate: <RotatePdf />,
     reorder: <ReorderPages />,
+    mark: <MarkPdf />,
     protect: <ProtectPdf />,
     'images-to-pdf': <ImagesToPdf />,
     'pdf-to-images': <PdfToImages />,

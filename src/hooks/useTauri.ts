@@ -22,6 +22,26 @@ export interface PdfSource {
   password: string | null;
 }
 
+/** What to draw over the pages. */
+export type Marks =
+  | {
+      kind: 'numbers';
+      vertical: 'top' | 'bottom';
+      horizontal: 'left' | 'center' | 'right';
+      firstPage: number;
+      firstNumber: number;
+      showTotal: boolean;
+    }
+  | {
+      kind: 'watermark';
+      /** PNG of the text */
+      picture: number[];
+      opacity: number;
+      diagonal: boolean;
+    };
+
+const PREVIEW_SIDE = 1000;
+
 interface ProcessOutput {
   message: string;
   output_path: string | null;
@@ -91,6 +111,19 @@ export function useTauri() {
 
   const unlockPdf = (file: PdfSource, outputPath: string) =>
     processFile('unlock_pdf', file, { outputPath });
+
+  const markPdf = (file: PdfSource, marks: Marks, outputPath: string) =>
+    processFile('mark_pdf', file, { marks, outputPath });
+
+  /** A JPEG of one page, with the marks if there are any. */
+  const previewMarks = ({ path, password }: PdfSource, page: number, marks: Marks | null) =>
+    invoke<ArrayBuffer>(marks ? 'preview_marks' : 'page_thumbnail', {
+      filePath: path,
+      password,
+      page,
+      maxSide: PREVIEW_SIDE,
+      ...(marks && { marks }),
+    });
 
   /** `onPage` receives the number of finished pages. */
   const pdfToImages = (
@@ -167,6 +200,8 @@ export function useTauri() {
     compressPdf,
     protectPdf,
     unlockPdf,
+    markPdf,
+    previewMarks,
     pdfToImages,
     imagesToPdf,
     rotatePages,

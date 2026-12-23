@@ -10,6 +10,7 @@ import {
   Image,
   ListOrdered,
   Lock,
+  Stamp,
 } from 'lucide-react';
 
 interface HomeProps {
@@ -73,6 +74,14 @@ const editTools: ToolCard[] = [
     icon: <ListOrdered size={24} />,
     color: 'text-cyan-400',
     bgColor: 'bg-cyan-500/10',
+  },
+  {
+    id: 'mark',
+    title: '页码与水印',
+    description: '添加页码或文字水印',
+    icon: <Stamp size={24} />,
+    color: 'text-indigo-400',
+    bgColor: 'bg-indigo-500/10',
   },
 ];
 

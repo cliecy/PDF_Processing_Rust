@@ -198,7 +198,17 @@ fn render_thumbnail(
     index: usize,
     max_side: u32,
 ) -> Result<Vec<u8>, PdfError> {
-    let page = document.page(index)?;
+    page_jpeg(document.page(index)?, max_side)
+}
+
+/// A JPEG of the only page of a PDF
+pub fn picture_of_single_page(data: Vec<u8>, max_side: u32) -> Result<Vec<u8>, PdfError> {
+    let unreadable = || PdfError::InvalidOperation("无法显示这一页".to_string());
+    let pdf = Pdf::new(data).map_err(|_| unreadable())?;
+    page_jpeg(pdf.pages().first().ok_or_else(unreadable)?, max_side)
+}
+
+fn page_jpeg(page: &Page<'_>, max_side: u32) -> Result<Vec<u8>, PdfError> {
     let (width, height) = page.render_dimensions();
     let scale = f64::from(max_side) / f64::from(width.max(height));
     let image = render_page(page, scale, &RenderCache::new())?;
