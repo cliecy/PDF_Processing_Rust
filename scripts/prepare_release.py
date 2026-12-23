@@ -129,7 +129,6 @@ def notes(root, version):
 ## 升级说明
 - 从本页下载对应平台的安装包，直接覆盖安装旧版本即可。
 - Mac 版使用固定的自签证书，未经 Apple 公证：macOS 首次打开时可能需要到 **系统设置 → 隐私与安全性 → 仍要打开** 放行；Windows 的 SmartScreen 可能需要点 **更多信息 → 仍要运行**。
-- PDF 转图片仍需要安装 Poppler：macOS 用 `brew install poppler`，Debian/Ubuntu 用 `sudo apt install poppler-utils`，Windows 请安装 Poppler for Windows 并加入 `PATH`。
 - 发布前的检查：该提交的 CI（格式、lint、测试）、发布流程中各平台的 `cargo test`、两个 macOS 安装包的签名检查，以及上传后重新下载全部安装包核对。任何一项失败都不会发布。
 
 ## What's changed
@@ -138,7 +137,6 @@ def notes(root, version):
 ## Upgrade notes
 - Download the asset for your platform from this release and install it over the old version.
 - The Mac app is signed with a consistent self-signed certificate and is not notarized by Apple: on macOS the first launch may need **System Settings → Privacy & Security → Open Anyway**. On Windows, SmartScreen may need **More info → Run anyway**.
-- PDF → image still needs Poppler: `brew install poppler` on macOS, `sudo apt install poppler-utils` on Debian/Ubuntu, or Poppler for Windows on `PATH`.
 - Checks before publishing: CI on the released commit (format, lint, tests), `cargo test` in the release workflow on every platform, signature checks of both macOS bundles, and a second download of every uploaded asset to compare it with the build. If any of them fails, nothing is published.
 """
 

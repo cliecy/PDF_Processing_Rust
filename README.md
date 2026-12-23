@@ -6,33 +6,38 @@
 
 ### PDF 编辑
 - **PDF 合并** - 将多个 PDF 文件合并为一个
-- **PDF 分割** - 将 PDF 按页面范围分割为多个文件
+- **PDF 分割** - 点击新文件的第一页，或输入页面范围，将 PDF 分割为多个文件
 - **删除页面** - 从 PDF 中删除指定页面
 - **提取页面** - 从 PDF 中提取指定页面
-- **旋转页面** - 旋转 PDF 页面方向（90°、180°、270°）
-- **页面重排** - 调整 PDF 页面的先后顺序
+- **旋转页面** - 左转或右转全部或部分页面
+- **页面重排** - 拖动页面，调整先后顺序
+
+以上工具（合并除外）直接显示每一页的缩略图。可以点击或拖动页面，也可以输入页码，例如 `1-3, 5, 8-`；按住 Shift 点击可选择连续的多页。
 
 ### 转换与优化
 - **PDF 压缩** - 减小 PDF 文件体积
 - **图片转 PDF** - 将 JPEG、PNG、GIF、WebP 转换为 PDF
-- **PDF 转图片** - 将 PDF 页面转换为 PNG 或 JPG（需要安装 Poppler）
+- **PDF 转图片** - 将 PDF 页面转换为 PNG 或 JPG，无需安装其他软件
+
+### 密码
+- **密码保护** - 为 PDF 添加打开密码（AES-256），或移除已知的密码
+- 所有工具都能打开有密码的 PDF，打开时会询问密码。除「添加密码」外，保存的新文件不带密码
+
+所有处理都在本机完成，应用不会连接网络。
 
 ## 系统要求
 
 ### 运行要求
 - macOS 10.13+、Windows 10+ 或主流桌面 Linux 发行版
-- PDF 转图片功能需要安装 Poppler：
-  - macOS: `brew install poppler`
-  - Windows: 下载 Poppler for Windows 并添加到 PATH
-  - Ubuntu/Debian: `sudo apt install poppler-utils`
+- PDF 中没有嵌入的中日韩字体会使用系统字体显示。Linux 上如果这类文字显示不出来，请安装 Noto Sans CJK
 
 ### 开发要求
-- Node.js >= 18
-- Rust >= 1.70
+- Node.js >= 18（运行 `npm test` 需要 22.18 或更高版本）
+- Rust >= 1.92
 
 ## NixOS
 
-启用 Nix 的 `nix-command` 和 `flakes` 后，可在本项目目录中运行以下命令。Flake 支持 x86_64 和 aarch64 Linux，运行环境已包含 PDF 转图片所需的 Poppler。
+启用 Nix 的 `nix-command` 和 `flakes` 后，可在本项目目录中运行以下命令。Flake 支持 x86_64 和 aarch64 Linux。
 
 ```bash
 nix run .      # 启动 PDF Toolkit
@@ -97,7 +102,7 @@ npm run tauri build
 
 - **前端**: React + TypeScript + Tailwind CSS
 - **后端**: Rust + Tauri v2
-- **PDF 处理**: lopdf（纯 Rust）、Poppler（PDF 转图片）
+- **PDF 处理**: lopdf（编辑）、hayro（页面渲染），均为纯 Rust
 
 ## 维护
 

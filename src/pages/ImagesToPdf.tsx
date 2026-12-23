@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { FileImage, Plus, GripVertical, Image, Trash2 } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
 import Button from '../components/Button';
-import ResultCard from '../components/ResultCard';
-import { useTauri, ProcessResult } from '../hooks/useTauri';
+import ToolPage from '../components/ToolPage';
+import { useProcess } from '../hooks/useProcess';
+import { useTauri } from '../hooks/useTauri';
 
 interface ImageFile {
   path: string;
@@ -12,13 +12,12 @@ interface ImageFile {
 
 export default function ImagesToPdf() {
   const [images, setImages] = useState<ImageFile[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ProcessResult | null>(null);
+  const { loading, result, start, clearResult } = useProcess();
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [dragEnabledIndex, setDragEnabledIndex] = useState<number | null>(null);
   const dragEnabledRef = useRef<number | null>(null);
-  const { selectImageFiles, imagesToPdf, selectOutputFile, openFolder, copyToClipboard } = useTauri();
+  const { selectImageFiles, imagesToPdf, selectOutputFile } = useTauri();
 
   const handleAddImages = async () => {
     try {
@@ -43,33 +42,19 @@ export default function ImagesToPdf() {
     setImages(images.filter((_, i) => i !== index));
   };
 
-  const handleConvert = async () => {
-    if (images.length === 0) return;
-
-    setLoading(true);
-    try {
+  const handleConvert = () =>
+    start(async () => {
       const outputPath = await selectOutputFile('output.pdf');
-      if (!outputPath) return;
-
-      const res = await imagesToPdf(
-        images.map((img) => img.path),
+      if (!outputPath) return null;
+      return imagesToPdf(
+        images.map((image) => image.path),
         outputPath
       );
-      setResult(res);
-    } catch (error) {
-      setResult({
-        success: false,
-        message: String(error),
-        output_path: null,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+    });
 
   const handleReset = () => {
     setImages([]);
-    setResult(null);
+    clearResult();
   };
 
   const handleClearAll = () => {
@@ -140,36 +125,16 @@ export default function ImagesToPdf() {
     dragEnabledRef.current = null;
   };
 
-  if (result) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          title="图片转 PDF"
-          description="将图片转换为 PDF 文件"
-          icon={<FileImage size={28} />}
-          iconColor="bg-purple-500/10 text-purple-400"
-        />
-        <ResultCard
-          success={result.success}
-          message={result.message}
-          outputPath={result.output_path || undefined}
-          onReset={handleReset}
-          onOpenFolder={result.output_path ? () => openFolder(result.output_path!) : undefined}
-          onCopyPath={result.output_path ? () => copyToClipboard(result.output_path!) : undefined}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageHeader
-        title="图片转 PDF"
-        description="将图片转换为 PDF 文件"
-        icon={<FileImage size={28} />}
-        iconColor="bg-purple-500/10 text-purple-400"
-      />
-
+    <ToolPage
+      title="图片转 PDF"
+      description="将图片转换为 PDF 文件"
+      icon={<FileImage size={28} />}
+      iconColor="bg-purple-500/10 text-purple-400"
+      result={result}
+      onReset={handleReset}
+      onBack={clearResult}
+    >
       {/* Image List */}
       <div className="bg-[#1a1a21] rounded-2xl border border-[#2e2e38] overflow-hidden mb-6">
         {images.length > 0 && (
@@ -297,6 +262,6 @@ export default function ImagesToPdf() {
           转换为 PDF
         </Button>
       </div>
-    </div>
+    </ToolPage>
   );
 }

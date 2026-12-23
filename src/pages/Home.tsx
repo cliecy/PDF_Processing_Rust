@@ -9,6 +9,7 @@ import {
   FileImage,
   Image,
   ListOrdered,
+  Lock,
 } from 'lucide-react';
 
 interface HomeProps {
@@ -83,6 +84,14 @@ const convertTools: ToolCard[] = [
     icon: <Minimize2 size={24} />,
     color: 'text-green-400',
     bgColor: 'bg-green-500/10',
+  },
+  {
+    id: 'protect',
+    title: '密码保护',
+    description: '添加或移除打开密码',
+    icon: <Lock size={24} />,
+    color: 'text-teal-400',
+    bgColor: 'bg-teal-500/10',
   },
   {
     id: 'images-to-pdf',

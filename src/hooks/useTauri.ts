@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { save, open } from '@tauri-apps/plugin-dialog';
 
 export interface PdfInfo {
@@ -8,6 +8,18 @@ export interface PdfInfo {
   author: string | null;
   pdf_version: string;
   is_encrypted: boolean;
+  /** Which password is needed first. With 'open', the file could not be read at all. */
+  locked: 'open' | 'permissions' | null;
+  /** Pages that are too damaged to read. */
+  unreadable_pages: number;
+  /** Why the file can only be shown, not edited. */
+  not_editable: string | null;
+}
+
+/** An opened PDF, with the password it needs. */
+export interface PdfSource {
+  path: string;
+  password: string | null;
 }
 
 interface ProcessOutput {
@@ -19,6 +31,15 @@ export interface ProcessResult extends ProcessOutput {
   success: boolean;
 }
 
+/** File size as a short text like "1.2 MB". */
+export const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+};
+
 export function useTauri() {
   const invokeProcess = async (
     command: string,
@@ -28,56 +49,60 @@ export function useTauri() {
     return { success: true, ...output };
   };
 
-  const getPdfInfo = async (filePath: string): Promise<PdfInfo> => {
-    return await invoke('get_pdf_info', { filePath });
-  };
+  const processFile = (
+    command: string,
+    { path, password }: PdfSource,
+    args: Record<string, unknown>
+  ) => invokeProcess(command, { filePath: path, password, ...args });
 
-  const mergePdfs = async (
-    filePaths: string[],
-    outputPath: string
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('merge_pdfs', { filePaths, outputPath });
-  };
+  const getPdfInfo = (filePath: string, password: string | null): Promise<PdfInfo> =>
+    invoke('get_pdf_info', { filePath, password });
 
-  const splitPdf = async (
-    filePath: string,
-    ranges: [number, number][],
-    outputDir: string
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('split_pdf', { filePath, ranges, outputDir });
-  };
+  const mergePdfs = (files: PdfSource[], outputPath: string) =>
+    invokeProcess('merge_pdfs', {
+      filePaths: files.map((file) => file.path),
+      passwords: Object.fromEntries(
+        files.filter((file) => file.password).map((file) => [file.path, file.password])
+      ),
+      outputPath,
+    });
 
-  const deletePages = async (
-    filePath: string,
-    pagesToDelete: number[],
-    outputPath: string
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('delete_pages', { filePath, pagesToDelete, outputPath });
-  };
+  const splitPdf = (file: PdfSource, ranges: [number, number][], outputDir: string) =>
+    processFile('split_pdf', file, { ranges, outputDir });
 
-  const extractPages = async (
-    filePath: string,
-    pagesToExtract: number[],
-    outputPath: string
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('extract_pages', { filePath, pagesToExtract, outputPath });
-  };
+  const deletePages = (file: PdfSource, pagesToDelete: number[], outputPath: string) =>
+    processFile('delete_pages', file, { pagesToDelete, outputPath });
 
-  const compressPdf = async (
-    filePath: string,
-    outputPath: string,
-    quality: number
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('compress_pdf', { filePath, outputPath, quality });
-  };
+  const extractPages = (file: PdfSource, pagesToExtract: number[], outputPath: string) =>
+    processFile('extract_pages', file, { pagesToExtract, outputPath });
 
-  const pdfToImages = async (
-    filePath: string,
+  /** `rotations` holds page numbers and clockwise degrees. */
+  const rotatePages = (file: PdfSource, rotations: [number, number][], outputPath: string) =>
+    processFile('rotate_pages', file, { rotations, outputPath });
+
+  const reorderPages = (file: PdfSource, newOrder: number[], outputPath: string) =>
+    processFile('reorder_pages', file, { newOrder, outputPath });
+
+  const compressPdf = (file: PdfSource, outputPath: string, quality: number) =>
+    processFile('compress_pdf', file, { outputPath, quality });
+
+  const protectPdf = (file: PdfSource, newPassword: string, outputPath: string) =>
+    processFile('protect_pdf', file, { newPassword, outputPath });
+
+  const unlockPdf = (file: PdfSource, outputPath: string) =>
+    processFile('unlock_pdf', file, { outputPath });
+
+  /** `onPage` receives the number of finished pages. */
+  const pdfToImages = (
+    file: PdfSource,
     outputDir: string,
     format: string,
-    dpi?: number
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('pdf_to_images', { filePath, outputDir, format, dpi });
+    dpi: number,
+    onPage: (done: number) => void
+  ) => {
+    const channel = new Channel<number>();
+    channel.onmessage = onPage;
+    return processFile('pdf_to_images', file, { outputDir, format, dpi, onPage: channel });
   };
 
   const openFolder = async (path: string): Promise<void> => {
@@ -89,23 +114,6 @@ export function useTauri() {
     outputPath: string
   ): Promise<ProcessResult> => {
     return await invokeProcess('images_to_pdf', { imagePaths, outputPath });
-  };
-
-  const rotatePages = async (
-    filePath: string,
-    pages: number[],
-    rotation: number,
-    outputPath: string
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('rotate_pages', { filePath, pages, rotation, outputPath });
-  };
-
-  const reorderPages = async (
-    filePath: string,
-    newOrder: number[],
-    outputPath: string
-  ): Promise<ProcessResult> => {
-    return await invokeProcess('reorder_pages', { filePath, newOrder, outputPath });
   };
 
   const selectPdfFiles = async (multiple = true): Promise<string[] | null> => {
@@ -140,15 +148,6 @@ export function useTauri() {
     return result as string | null;
   };
 
-  // Format file size to human readable string
-  const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  };
-
   // Copy text to clipboard
   const copyToClipboard = async (text: string): Promise<boolean> => {
     try {
@@ -166,6 +165,8 @@ export function useTauri() {
     deletePages,
     extractPages,
     compressPdf,
+    protectPdf,
+    unlockPdf,
     pdfToImages,
     imagesToPdf,
     rotatePages,
@@ -175,7 +176,6 @@ export function useTauri() {
     selectImageFiles,
     selectOutputFile,
     selectOutputDir,
-    formatFileSize,
     copyToClipboard,
   };
 }
