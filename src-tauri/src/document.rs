@@ -267,11 +267,15 @@ fn flatten_page_tree(doc: &mut Document) -> Result<FlatPages, PdfError> {
                     inherited.set(key, value);
                 }
             }
-            let kids = dict
-                .get_deref(b"Kids", doc)
-                .and_then(Object::as_array)
-                .cloned()
-                .unwrap_or_default();
+            let is_empty = dict.get(b"Count").and_then(Object::as_i64).ok() == Some(0);
+            let kids = match dict.get_deref(b"Kids", doc).and_then(Object::as_array) {
+                Ok(kids) => kids.clone(),
+                Err(_) => {
+                    // Only the node itself is known to be missing, not how many pages it had.
+                    unreadable += usize::from(!is_empty);
+                    Vec::new()
+                }
+            };
             stack.extend(kids.into_iter().rev().map(|kid| (kid, inherited.clone())));
             continue;
         }

@@ -1707,6 +1707,41 @@ mod tests {
         Ok(())
     }
 
+    /// Every tool shows `unreadable_pages` before it saves, so a file that is accepted with fewer
+    /// pages must report it.
+    #[test]
+    fn pages_missing_from_an_accepted_file_are_reported() -> Result<(), PdfError> {
+        let temp_dir = tempdir()?;
+        let whole = numbered_pdf(temp_dir.path(), "whole.pdf", 2)?;
+        assert_eq!(load_pdf_info(&whole, None)?.unreadable_pages, 0);
+
+        // One page of three does not exist.
+        let page = numbered_pdf(temp_dir.path(), "page.pdf", 3)?;
+        patch(&page, b"/Kids[4 0 R", b"/Kids[0 0 R");
+        // One of two groups of pages has lost its list.
+        let group = temp_dir.path().join("group.pdf");
+        let mut doc = load(&whole)?;
+        let root_id = doc.catalog()?.get(b"Pages")?.as_reference()?;
+        let broken = doc.add_object(dictionary! {
+            "Type" => "Pages", "Parent" => root_id, "Count" => 5, "Kids" => (999, 0),
+        });
+        doc.get_dictionary_mut(root_id)?
+            .get_mut(b"Kids")?
+            .as_array_mut()?
+            .push(broken.into());
+        doc.save(&group)?;
+        let group = group.to_string_lossy().into_owned();
+
+        for damaged in [page, group] {
+            let info = load_pdf_info(&damaged, None)?;
+            assert_eq!((info.page_count, info.unreadable_pages), (2, 1));
+            assert_eq!(info.not_editable, None);
+            let (_, merged) = merge_pdf_documents(&[damaged, whole.clone()], &HashMap::new())?;
+            assert_eq!(merged, info.page_count + 2);
+        }
+        Ok(())
+    }
+
     #[test]
     fn sideways_photos_are_turned_upright() -> Result<(), PdfError> {
         use image::codecs::jpeg::JpegEncoder;

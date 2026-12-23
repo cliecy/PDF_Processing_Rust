@@ -5,10 +5,12 @@ import ToolPage from '../components/ToolPage';
 import { baseName, useOpenPdf } from '../hooks/usePdfFile';
 import { useProcess } from '../hooks/useProcess';
 import { PdfSource, useTauri } from '../hooks/useTauri';
+import { damagedPagesNote } from '../lib/damagedPages';
 
 interface FileItem extends PdfSource {
   name: string;
   pageCount: number;
+  damagedNote: string | null;
 }
 
 export default function MergePdf() {
@@ -36,7 +38,13 @@ export default function MergePdf() {
           const { info, password } = opened;
           setFiles((current) => [
             ...current,
-            { path, name, password, pageCount: info.page_count },
+            {
+              path,
+              name,
+              password,
+              pageCount: info.page_count,
+              damagedNote: damagedPagesNote(info.unreadable_pages),
+            },
           ]);
         } catch (error) {
           setAddErrors((current) => [...current, `没有添加 ${name}：${String(error)}`]);
@@ -212,7 +220,11 @@ export default function MergePdf() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-white truncate">{file.name}</p>
                   <p className="text-xs text-zinc-600 truncate">
-                    {file.pageCount} 页 · {file.path}
+                    {file.pageCount} 页 ·{' '}
+                    {file.damagedNote && (
+                      <span className="text-amber-400">{file.damagedNote} · </span>
+                    )}
+                    {file.path}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">

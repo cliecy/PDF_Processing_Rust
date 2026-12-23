@@ -1,6 +1,7 @@
 import { FileText } from 'lucide-react';
 import type { usePdfFile } from '../hooks/usePdfFile';
 import { formatFileSize } from '../hooks/useTauri';
+import { damagedPagesNote } from '../lib/damagedPages';
 import Button from './Button';
 
 interface PdfPickerProps {
@@ -56,7 +57,7 @@ export default function PdfPicker({
             {file.info.is_encrypted && <span className="ml-2 text-amber-400">{unlockedNote}</span>}
             {file.info.unreadable_pages > 0 && (
               <span className="ml-2 text-amber-400">
-                另有 {file.info.unreadable_pages} 页已损坏，无法读取
+                {damagedPagesNote(file.info.unreadable_pages)}
               </span>
             )}
           </p>
