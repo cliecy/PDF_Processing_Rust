@@ -26,7 +26,7 @@
 
 html, body {
   height: 100%;
-  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  font-family: 'Outfit Variable', system-ui, -apple-system, sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
   overflow: hidden;

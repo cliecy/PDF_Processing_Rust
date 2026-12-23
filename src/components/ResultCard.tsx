@@ -59,7 +59,7 @@ export default function ResultCard({
           >
             {success ? '处理成功' : '处理失败'}
           </h3>
-          <p className="text-zinc-400 text-sm mt-1">{message}</p>
+          <p className="text-zinc-400 text-sm mt-1 whitespace-pre-line break-words">{message}</p>
           {outputPath && (
             <div className="flex items-center gap-2 mt-2">
               <p className="text-zinc-500 text-xs font-mono truncate flex-1">
@@ -95,7 +95,7 @@ export default function ResultCard({
         )}
         {onReset && (
           <Button variant="ghost" size="sm" onClick={onReset}>
-            重新开始
+            {success ? '重新开始' : '返回修改'}
           </Button>
         )}
       </div>

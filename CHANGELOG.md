@@ -8,6 +8,19 @@ Entries for 1.2.1 and earlier were reconstructed from the commit history, becaus
 
 ## Unreleased
 
+- **See the pages you work on.** Delete, Extract, Rotate, Reorder and Split show a picture of every page. Click pages to select them (Shift-click for a run of pages), turn them with the rotate buttons, or drag them into a new order. Typing pages such as `1-3, 5, 8-` still works. (#12)
+- **PDF to images needs no extra software.** Poppler is no longer used, so the tool works right after installation on macOS, Windows and Linux. Pictures now show the visible page area, as PDF readers do. Text in Chinese, Japanese or Korean fonts that are not embedded in the PDF uses a system font; on Linux, install Noto Sans CJK if such text is missing. (#12)
+- **Passwords.** The new **Password protection** tool adds an open password (AES-256) or removes one you know. Every tool now asks for the password of a protected PDF instead of refusing the file. New files are saved without a password, except by "add password". If the author restricted editing, you need the permissions password to change the file. New passwords cannot contain accented letters or kana such as `é` or `が`, because macOS Preview could not open the file. (#12)
+- **Page numbers and watermarks.** A new tool adds page numbers (position, first page, first number, total) or a text watermark in any language, with a preview of the result. (#12)
+- No page is lost silently: every new PDF is reopened and its page count checked before it is saved, and an existing file stays as it was if saving fails. Damaged PDFs are repaired where possible, and refused when content would be lost. (#12)
+- Split no longer overwrites files that already exist in the output folder. (#12)
+- Merge keeps the size, rotation and fonts of pages in PDFs that define them for a group of pages. Rotate now turns such pages correctly too. (#12)
+- Images to PDF: phone photos are no longer sideways, and CMYK JPEGs keep their colours. (#12)
+- Windows: files in Merge and Images to PDF can now be reordered by dragging. (#12)
+- After an error you can go back with your settings kept. (#12)
+- The app no longer loads a font from Google and makes no network connections. (#12)
+- Upgrading needs no action: the version is 2.0.0 because of the size of this update, all existing tools remain, and the supported systems are the same. If you installed Poppler only for this app, you can remove it. (#12)
+
 ## 1.2.4 - 2026-12-22
 
 - macOS: every release is now signed with the same self-signed certificate, which helps macOS recognize an update as the same app. When you upgrade from 1.2.3 or earlier, macOS may ask again for permissions you already granted, such as access to your Documents or Downloads folder. (#9)
@@ -56,6 +69,19 @@ PDF Toolkit 面向用户的主要改动。版本号遵循[语义化版本](https
 1.2.1 及更早版本的条目根据提交历史整理，因为这些版本的 GitHub release 只有下载文件，没有说明。
 
 ## 未发布
+
+- **直接看到要处理的页面。** 删除、提取、旋转、重排和分割会显示每一页的缩略图。点击即可选择页面（按住 Shift 点击可选择连续的多页），用旋转按钮转动页面，或拖动页面调整顺序。仍然可以输入页码，例如 `1-3, 5, 8-`。(#12)
+- **PDF 转图片不再需要安装其他软件。** 不再使用 Poppler，在 macOS、Windows 和 Linux 上安装后即可使用。图片现在只包含页面的可见区域，与 PDF 阅读器一致。PDF 中没有嵌入的中日韩字体会用系统字体显示；Linux 上如果缺少这类文字，请安装 Noto Sans CJK。(#12)
+- **密码。** 新工具**密码保护**可以添加打开密码（AES-256），或移除已知的密码。所有工具遇到有密码的 PDF 时会询问密码，不再直接拒绝。除「添加密码」外，保存的新文件不带密码。如果作者限制了编辑，修改文件需要权限密码。新密码不能包含 `é`、`が` 这类带附加符号的字符，否则 macOS 预览会打不开文件。(#12)
+- **页码与水印。** 新工具可以添加页码（可设置位置、起始页、起始数字和总数）或任意语言的文字水印，并预览结果。(#12)
+- 不会悄悄丢失页面：每个新 PDF 在保存前都会重新打开并核对页数；如果保存失败，已有的文件保持不变。损坏的 PDF 会尽量修复，如果会丢失内容则拒绝处理。(#12)
+- 分割不再覆盖输出文件夹中已有的文件。(#12)
+- 如果 PDF 为一组页面统一设置了尺寸、旋转方向或字体，合并后会保留这些设置，旋转也能正确转动这些页面。(#12)
+- 图片转 PDF：手机照片不再横过来，CMYK 格式的 JPEG 颜色正确。(#12)
+- Windows：合并和图片转 PDF 中的文件现在可以拖动排序。(#12)
+- 出错后可以返回修改，之前的设置会保留。(#12)
+- 应用不再从 Google 加载字体，也不会连接网络。(#12)
+- 升级后无需任何操作：版本号为 2.0.0 是因为这次更新较大，原有工具全部保留，支持的系统不变。如果只为本应用安装过 Poppler，可以将其卸载。(#12)
 
 ## 1.2.4 - 2026-12-22
 

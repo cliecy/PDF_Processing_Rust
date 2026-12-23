@@ -10,6 +10,9 @@ import RotatePdf from './pages/RotatePdf';
 import ImagesToPdf from './pages/ImagesToPdf';
 import PdfToImages from './pages/PdfToImages';
 import ReorderPages from './pages/ReorderPages';
+import MarkPdf from './pages/MarkPdf';
+import ProtectPdf from './pages/ProtectPdf';
+import { PasswordProvider } from './components/PasswordPrompt';
 
 export type PageType =
   | 'home'
@@ -20,6 +23,8 @@ export type PageType =
   | 'compress'
   | 'rotate'
   | 'reorder'
+  | 'mark'
+  | 'protect'
   | 'images-to-pdf'
   | 'pdf-to-images';
 
@@ -35,27 +40,31 @@ function App() {
     compress: <CompressPdf />,
     rotate: <RotatePdf />,
     reorder: <ReorderPages />,
+    mark: <MarkPdf />,
+    protect: <ProtectPdf />,
     'images-to-pdf': <ImagesToPdf />,
     'pdf-to-images': <PdfToImages />,
   };
 
   return (
-    <div className="flex h-screen bg-[#0f0f12]">
-      <Sidebar currentPage={currentPage} onNavigate={setCurrentPage} />
-      <main className="flex-1 overflow-auto">
-        <div className="p-8">
-          {(Object.entries(pages) as [PageType, ReactNode][]).map(([page, content]) => (
-            <section
-              key={page}
-              className={currentPage === page ? 'animate-fade-in' : 'hidden'}
-              aria-hidden={currentPage !== page}
-            >
-              {content}
-            </section>
-          ))}
-        </div>
-      </main>
-    </div>
+    <PasswordProvider>
+      <div className="flex h-screen bg-[#0f0f12]">
+        <Sidebar currentPage={currentPage} onNavigate={setCurrentPage} />
+        <main className="flex-1 overflow-auto">
+          <div className="p-8">
+            {(Object.entries(pages) as [PageType, ReactNode][]).map(([page, content]) => (
+              <section
+                key={page}
+                className={currentPage === page ? 'animate-fade-in' : 'hidden'}
+                aria-hidden={currentPage !== page}
+              >
+                {content}
+              </section>
+            ))}
+          </div>
+        </main>
+      </div>
+    </PasswordProvider>
   );
 }
 

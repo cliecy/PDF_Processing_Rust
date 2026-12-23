@@ -1,41 +1,57 @@
 import { useRef, useState } from 'react';
 import { Merge, Plus, GripVertical, Trash2 } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
 import Button from '../components/Button';
-import ResultCard from '../components/ResultCard';
-import { useTauri, ProcessResult } from '../hooks/useTauri';
+import ToolPage from '../components/ToolPage';
+import { baseName, useOpenPdf } from '../hooks/usePdfFile';
+import { useProcess } from '../hooks/useProcess';
+import { PdfSource, useTauri } from '../hooks/useTauri';
+import { damagedPagesNote } from '../lib/damagedPages';
 
-interface FileItem {
-  path: string;
+interface FileItem extends PdfSource {
   name: string;
+  pageCount: number;
+  damagedNote: string | null;
 }
 
 export default function MergePdf() {
   const [files, setFiles] = useState<FileItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ProcessResult | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [addErrors, setAddErrors] = useState<string[]>([]);
+  const { loading, result, start, clearResult } = useProcess();
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [dragEnabledIndex, setDragEnabledIndex] = useState<number | null>(null);
   const dragEnabledRef = useRef<number | null>(null);
-  const { selectPdfFiles, mergePdfs, selectOutputFile, openFolder, copyToClipboard } = useTauri();
+  const { selectPdfFiles, mergePdfs, selectOutputFile } = useTauri();
+  const openPdf = useOpenPdf('edit');
 
   const handleAddFiles = async () => {
+    setAdding(true);
+    setAddErrors([]);
     try {
-      const paths = await selectPdfFiles(true);
-      if (paths) {
-        const newFiles = paths
-          .filter((path) => !files.some((existing) => existing.path === path))
-          .map((path) => ({
-            path,
-            name: path.split(/[/\\]/).pop() || path,
-          }));
-        if (newFiles.length > 0) {
-          setFiles([...files, ...newFiles]);
+      const paths = (await selectPdfFiles(true)) ?? [];
+      for (const path of paths.filter((path) => !files.some((file) => file.path === path))) {
+        const name = baseName(path);
+        try {
+          const opened = await openPdf(path);
+          if (!opened) continue;
+          const { info, password } = opened;
+          setFiles((current) => [
+            ...current,
+            {
+              path,
+              name,
+              password,
+              pageCount: info.page_count,
+              damagedNote: damagedPagesNote(info.unreadable_pages),
+            },
+          ]);
+        } catch (error) {
+          setAddErrors((current) => [...current, `没有添加 ${name}：${String(error)}`]);
         }
       }
-    } catch (error) {
-      console.error('Error selecting files:', error);
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -43,33 +59,16 @@ export default function MergePdf() {
     setFiles(files.filter((_, i) => i !== index));
   };
 
-  const handleMerge = async () => {
-    if (files.length < 2) return;
-
-    setLoading(true);
-    try {
+  const handleMerge = () =>
+    start(async () => {
       const outputPath = await selectOutputFile('merged.pdf');
-      if (!outputPath) return;
-
-      const res = await mergePdfs(
-        files.map((f) => f.path),
-        outputPath
-      );
-      setResult(res);
-    } catch (error) {
-      setResult({
-        success: false,
-        message: String(error),
-        output_path: null,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+      return outputPath ? mergePdfs(files, outputPath) : null;
+    });
 
   const handleReset = () => {
     setFiles([]);
-    setResult(null);
+    setAddErrors([]);
+    clearResult();
   };
 
   const moveFile = (from: number, to: number) => {
@@ -140,36 +139,16 @@ export default function MergePdf() {
     setFiles([]);
   };
 
-  if (result) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          title="PDF 合并"
-          description="将多个 PDF 文件合并为一个"
-          icon={<Merge size={28} />}
-          iconColor="bg-orange-500/10 text-orange-400"
-        />
-        <ResultCard
-          success={result.success}
-          message={result.message}
-          outputPath={result.output_path || undefined}
-          onReset={handleReset}
-          onOpenFolder={result.output_path ? () => openFolder(result.output_path!) : undefined}
-          onCopyPath={result.output_path ? () => copyToClipboard(result.output_path!) : undefined}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageHeader
-        title="PDF 合并"
-        description="将多个 PDF 文件合并为一个"
-        icon={<Merge size={28} />}
-        iconColor="bg-orange-500/10 text-orange-400"
-      />
-
+    <ToolPage
+      title="PDF 合并"
+      description="将多个 PDF 文件合并为一个"
+      icon={<Merge size={28} />}
+      iconColor="bg-orange-500/10 text-orange-400"
+      result={result}
+      onReset={handleReset}
+      onBack={clearResult}
+    >
       {/* File List */}
       <div className="bg-[#1a1a21] rounded-2xl border border-[#2e2e38] overflow-hidden mb-6">
         {files.length > 0 && (
@@ -240,7 +219,13 @@ export default function MergePdf() {
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-white truncate">{file.name}</p>
-                  <p className="text-xs text-zinc-600 truncate">{file.path}</p>
+                  <p className="text-xs text-zinc-600 truncate">
+                    {file.pageCount} 页 ·{' '}
+                    {file.damagedNote && (
+                      <span className="text-amber-400">{file.damagedNote} · </span>
+                    )}
+                    {file.path}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   {index > 0 && (
@@ -280,6 +265,7 @@ export default function MergePdf() {
         <Button
           variant="secondary"
           onClick={handleAddFiles}
+          loading={adding}
           icon={<Plus size={18} />}
         >
           添加 PDF 文件
@@ -288,18 +274,26 @@ export default function MergePdf() {
           variant="primary"
           onClick={handleMerge}
           loading={loading}
-          disabled={files.length < 2}
+          disabled={files.length < 2 || adding}
           icon={<Merge size={18} />}
         >
           合并 PDF
         </Button>
       </div>
 
+      {files.some((file) => file.password) && (
+        <p className="text-amber-400 text-sm mt-4">合并后的文件不带密码</p>
+      )}
+      {addErrors.map((error) => (
+        <p key={error} role="alert" className="text-red-400 text-sm mt-4 break-words">
+          {error}
+        </p>
+      ))}
       {files.length > 0 && files.length < 2 && (
         <p className="text-amber-500 text-sm mt-4">
           请至少添加 2 个 PDF 文件才能进行合并
         </p>
       )}
-    </div>
+    </ToolPage>
   );
 }

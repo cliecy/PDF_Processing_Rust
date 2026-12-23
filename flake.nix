@@ -10,7 +10,7 @@
       packages = forLinux (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          runtimeTools = [ pkgs.poppler-utils pkgs.xdg-utils ];
+          runtimeTools = [ pkgs.xdg-utils ];
         in rec {
           default = pdf-toolkit;
           pdf-toolkit = pkgs.rustPlatform.buildRustPackage {
@@ -64,7 +64,7 @@
           default = pkgs.mkShell {
             packages = with pkgs; [
               cargo rustc nodejs pkg-config gtk3 webkitgtk_4_1 libsoup_3
-              poppler-utils xdg-utils
+              xdg-utils
             ];
           };
         });

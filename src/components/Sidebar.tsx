@@ -11,6 +11,8 @@ import {
   FileImage,
   ListOrdered,
   FileText,
+  Lock,
+  Stamp,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -34,6 +36,8 @@ const navItems: NavItem[] = [
   { id: 'compress', label: 'PDF 压缩', icon: <Minimize2 size={20} />, color: 'text-green-400' },
   { id: 'rotate', label: '旋转页面', icon: <RotateCw size={20} />, color: 'text-blue-400' },
   { id: 'reorder', label: '页面重排', icon: <ListOrdered size={20} />, color: 'text-cyan-400' },
+  { id: 'mark', label: '页码与水印', icon: <Stamp size={20} />, color: 'text-indigo-400' },
+  { id: 'protect', label: '密码保护', icon: <Lock size={20} />, color: 'text-teal-400' },
   { id: 'images-to-pdf', label: '图片转 PDF', icon: <FileImage size={20} />, color: 'text-purple-400' },
   { id: 'pdf-to-images', label: 'PDF 转图片', icon: <Image size={20} />, color: 'text-pink-400' },
 ];
